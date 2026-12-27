@@ -5,13 +5,27 @@ import { encodeFunctionData, parseAbi } from "viem";
 import { exitPlan, validateLeave, leaveMask, minAmounts, freezeProne, searchComposites } from "../lib/leavebehind.mjs";
 
 type Leg = { address: string; symbol: string; weightBps: number; imageUrl: string | null };
-type Comp = { address: string; name: string; symbol: string; byMontra: boolean; creator: string; legs: Leg[]; holders: number | null; heldUsd: number | null; valueUsd: number | null; pool: boolean; factoryVerified: boolean | null };
+type Comp = { address: string; name: string; symbol: string; byMontra: boolean; creator: string; legs: Leg[]; holders: number | null; heldUsd: number | null; valueUsd: number | null; pool: boolean; imageUrl: string | null; factoryVerified: boolean | null };
 type Sim = { amounts: { raw: string; formatted: string; left: boolean }[]; leaveMask: string; simulated: boolean | null; simNote: string };
 
 const money = (n: number | null) => n == null ? "not priced" : "$" + n.toLocaleString(undefined, { maximumFractionDigits: n < 100 ? 2 : 0 });
 const pct = (n: number) => n.toFixed(1) + "%";
 const short = (a: string) => a.slice(0, 6) + "..." + a.slice(-4);
 const redeemAbi = parseAbi(["function redeem(uint256 shares, address to, uint256 leaveMask, uint256[] minAmounts) returns (uint256[])"]);
+
+const initials = (n: string) => n.replace(/[^A-Za-z0-9 ]/g, "").split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
+const compImage = (c: Comp) => c.imageUrl || c.legs.find(l => l.imageUrl)?.imageUrl || null;
+function CompIcon({ c, size = 44 }: { c: Comp; size?: number }) {
+  const [bad, setBad] = useState(false);
+  const src = compImage(c);
+  if (src && !bad) return <img className="compicon" src={src} alt={c.name + " logo"} width={size} height={size} loading="eager" decoding="async" onError={() => setBad(true)} />;
+  return <span className="compicon fallback" style={{ width: size, height: size, fontSize: size * 0.36 }} aria-label={c.name + " initials"}>{initials(c.name)}</span>;
+}
+function LegIcon({ leg, left }: { leg: Leg; left: boolean }) {
+  const [bad, setBad] = useState(false);
+  if (leg.imageUrl && !bad) return <span className="legicon"><img src={leg.imageUrl} alt={leg.symbol + " logo"} width={42} height={42} loading="eager" decoding="async" onError={() => setBad(true)} /></span>;
+  return <span className="legicon">{left ? I.snow : leg.symbol.replace(/^(w|EQ)/, "").slice(0, 2).toUpperCase()}</span>;
+}
 
 const I = {
   snow: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 2v20M4 6l16 12M20 6L4 18M12 2l-2 3m2-3 2 3M12 22l-2-3m2 3 2-3"/></svg>,
@@ -139,6 +153,19 @@ export default function Home() {
     setConfirmTx(false);
   }
 
+  const exposed = useMemo(() => list.filter((c) => c.legs.some((l) => freezeProne(l.symbol)))
+    .sort((a, b) => (b.heldUsd || 0) - (a.heldUsd || 0)), [list]);
+  function goBoard() { setTimeout(() => document.getElementById("board")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }
+  function chooseAndGo(c: Comp) { choose(c); goBoard(); }
+  function runPreset(p: { name: string; sym: string }) {
+    const c = list.find((x) => x.name === p.name);
+    if (!c) return;
+    setPickAddr(c.address); setQ(""); setConfirmTx(false);
+    const i = c.legs.findIndex((l) => l.symbol === p.sym);
+    setLeave(i >= 0 ? [i] : []);
+    goBoard();
+  }
+
   const presets = [
     { label: "Megacap, NVIDIA leg frozen", name: "Megacap", sym: "wNVDAx" },
     { label: "Elon, Tesla leg frozen", name: "Elon", sym: "EQTSLA" },
@@ -147,62 +174,67 @@ export default function Home() {
 
   return (
     <main>
-      <header className="top">
-        <a className="brand" href="/"><span className="logo">{I.exit}</span>LeaveBehind</a>
-        <span className="topnote">Montra Composites on Elysium, chain 99901</span>
-      </header>
+      <header className="top"><nav className="pillnav">
+        <a className="brand" href="/"><img className="logoimg" src="/logo.svg" alt="LeaveBehind logo" width={36} height={36} />LeaveBehind</a>
+        <span className="navlinks"><a href="#board">Plan an exit</a><a href="#examples">Examples</a><a href="/how-it-works">How it works</a></span>
+        <a className="cta" href="#board">Plan an exit ›</a>
+      </nav></header>
 
       <section className="hero">
-        <h1>One frozen token<br />should not trap<br />the whole basket.</h1>
+        <p className="badge"><i /> Live on Montra Composites, Elysium</p>
+        <h1>One frozen token <img className="headtile" src="/logo.svg" alt="" width={64} height={64} /> should not trap <span>the whole basket.</span></h1>
         <p className="lede">
           A Composite can hold tokenized stocks, and an issuer can freeze one. A normal redeem would fail on that leg.
           Montra built an escape hatch into every Composite: redeem around the stuck token and leave it behind.
-          LeaveBehind shows exactly what you keep, what you give up for good, and prepares the call.
+          Pick a basket, mark the stuck token, see exactly what you keep.
         </p>
-        {totals && (
+        <form className="search" onSubmit={(e) => { e.preventDefault(); if (shown[0]) chooseAndGo(shown[0]); }}>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search any Composite by name, symbol or address" aria-label="Search Composites" enterKeyHint="search" />
+          {q && <button type="button" className="clearx" onClick={() => setQ("")} aria-label="Clear search">×</button>}
+          <button type="submit" className="checkbtn">Find</button>
+        </form>
+        <p className="searchhint">Type a name and press Enter, or tap a preset. The clear × inside the box wipes it.</p>
+        {q && !loading && (
+          <div className="results">
+            {shown.length === 0 && <p className="noresult">No Composite matches that. Try a name like Bedrock.</p>}
+            {shown.map((c) => (
+              <button key={c.address} onClick={() => chooseAndGo(c)}>
+                <CompIcon c={c} size={38} />
+                <span><b>{c.name}</b><br /><span>{c.symbol} · {c.legs.length} tokens · {money(c.heldUsd)} held{c.byMontra ? " · made by Montra" : ""}</span></span>
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="quick">
+          {presets.map((p) => <button key={p.label} onClick={() => runPreset(p)}>{p.label}</button>)}
+        </div>
+        {totals && !loading && (
           <p className="stats">
-            {totals.composites} Composites live · {freezeStats.n} hold a tokenized-stock leg an issuer could freeze · {money(freezeStats.held)} held in those baskets
+            {totals.composites} Composites live · {freezeStats.n} hold a tokenized-stock leg an issuer could freeze · {money(freezeStats.held)} held in those baskets. No wallet needed to plan.
           </p>
         )}
+        {loading && <p className="stats">Loading the live catalogue from Montra and checking it on Elysium...</p>}
+        {err && <p className="error">{err} <button onClick={() => location.reload()}>Retry</button></p>}
       </section>
-
-      {loading && <p className="state">Loading the live catalogue from Montra and checking it on Elysium...</p>}
-      {err && <p className="state error">{err}</p>}
 
       {!loading && !err && pick && plan && (
         <>
-          <section className="picker">
-            <div className="presets">
-              {presets.map((p) => (
-                <button key={p.label} onClick={() => {
-                  const c = list.find((x) => x.name === p.name);
-                  if (!c) return;
-                  setPickAddr(c.address); setConfirmTx(false);
-                  const i = c.legs.findIndex((l) => l.symbol === p.sym);
-                  setLeave(i >= 0 ? [i] : []);
-                }}>{p.label}</button>
-              ))}
+          <section className="heropanel">
+            <div className="floatcard fc-left" aria-hidden="true">
+              <span className="fcicon green">{I.check}</span>
+              <b>You keep {pct(plan.keptPct)}</b>
+              <small>{plan.keptUsd != null ? `about ${money(plan.keptUsd)} comes back to you` : "comes back to you"}</small>
             </div>
-            <div className="searchwrap">
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search any Composite by name, symbol or address" aria-label="Search Composites" />
-              {q && (
-                <div className="results">
-                  {shown.length === 0 && <p className="noresult">No Composite matches that. Try a name like Bedrock.</p>}
-                  {shown.map((c) => (
-                    <button key={c.address} onClick={() => choose(c)}>
-                      <b>{c.name}</b><span>{c.symbol} · {c.legs.length} tokens · {money(c.heldUsd)} held{c.byMontra ? " · made by Montra" : ""}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+            <div className="floatcard fc-right" aria-hidden="true">
+              <span className="fcicon blue">{I.snow}</span>
+              <b>{plan.left.length ? `Give up ${plan.left.map((r: any) => r.symbol).join(", ")}` : "Nothing left behind"}</b>
+              <small>{freezeStats.n} live baskets hold a leg an issuer could freeze{sim?.simulated ? " · simulation passed" : ""}</small>
             </div>
-          </section>
-
-          <section className="board">
+          <section className="board" id="board">
             <div className="basket">
               <div className="baskethead">
                 <div>
-                  <h2>{pick.name} <span>{pick.symbol}</span></h2>
+                  <h2><CompIcon c={pick} size={44} />{pick.name} <span>{pick.symbol}</span></h2>
                   <p className="sub">
                     {money(pick.valueUsd)} per share · {money(pick.heldUsd)} held · {pick.holders ?? "?"} holders
                     {pick.byMontra ? " · made by Montra" : ""} · {pick.factoryVerified ? "verified on the Composite factory" : "factory check unavailable"}
@@ -217,7 +249,7 @@ export default function Home() {
               <div className="legs">
                 {plan.rows.map((r: any) => (
                   <button key={r.index} className={"leg" + (r.left ? " left" : "")} onClick={() => toggle(r.index)} aria-pressed={r.left}>
-                    <span className="legicon">{r.left ? I.snow : I.check}</span>
+                    <LegIcon leg={pick.legs[r.index]} left={r.left} />
                     <span className="legmain">
                       <b>{r.symbol}</b>
                       {freezeProne(r.symbol) && <em>tokenized stock, issuer can freeze it</em>}
@@ -243,7 +275,7 @@ export default function Home() {
               {simErr && <p className="state error">{simErr}</p>}
             </div>
 
-            <aside className="verdict">
+            <aside className="verdictcard">
               <h3>Your exit</h3>
               <div className="keepbar" role="img" aria-label={`You keep ${pct(plan.keptPct)}`}>
                 <i className="kept" style={{ width: plan.keptPct + "%" }} />
@@ -288,25 +320,34 @@ export default function Home() {
               </div>
             </aside>
           </section>
+          </section>
+
+        {!loading && !err && exposed.length > 0 && (
+          <section className="examples" id="examples">
+            <p className="seclabel"><i /> Exposed baskets</p>
+            <h2 className="sechead">Baskets one freeze<br />could trap</h2>
+            <p className="exampleslabel">Examples. {exposed.length} live baskets hold a leg an issuer could freeze, {money(freezeStats.held)} held in them. Tap any one to plan its exit.</p>
+            <div className="wallets">
+              {exposed.slice(0, 8).map((c) => (
+                <button className="wallet" key={c.address} onClick={() => chooseAndGo(c)}>
+                  <span className="wtop"><CompIcon c={c} size={40} /><i className="wdot2">↗</i></span>
+                  <b>{c.name}</b>
+                  <small>{c.legs.filter((l) => freezeProne(l.symbol)).map((l) => l.symbol).join(", ")} could freeze · {money(c.heldUsd)} held</small>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
           <section className="how">
             <h2>Why this exists</h2>
-            <ol>
-              <li><b>The recipe is fixed for life.</b> A Composite holds 1 to 16 tokens and nobody can swap a bad one out, not even Montra. There is no admin and no pause.</li>
-              <li><b>Issuers can freeze their token.</b> Montra's own docs warn that a frozen token makes a full redemption fail, and tokenized stocks are the obvious case. Right now {freezeStats.n} of {totals?.composites ?? list.length} live Composites hold one.</li>
-              <li><b>The escape hatch is already in the contract.</b> Every Composite redeem takes a leave-behind mask. Bit by bit, you name the legs to skip. No call is made to the frozen token, so it cannot block you.</li>
-              <li><b>The cost is permanent, so it should be visible.</b> What you leave stays with the remaining holders forever. LeaveBehind prices that cost in dollars and exact token amounts before you sign anything.</li>
-            </ol>
-            <p className="fine">
-              Read-only until you choose to sign. Catalogue from Montra's public API, amounts from each Composite contract's
-              previewRedeem on Elysium, and the full redeem call simulated against the live contract where a holder balance allows it.
-              Leaving every leg behind is refused by the contract itself, which we verified by simulation.
-            </p>
+            <p className="howlede">The recipe is fixed for life, issuers can freeze their token, and the escape hatch is already in the contract. The cost is permanent, so LeaveBehind prices it before you sign.</p>
+            <a className="howbtn" href="/how-it-works">Read how it works ›</a>
           </section>
         </>
       )}
 
-      <footer>LeaveBehind, built for the Montra Composites competition. Not financial advice. Check the address before you sign.</footer>
+      <footer><img className="logoimg small" src="/logo.svg" alt="LeaveBehind logo" width={26} height={26} /> LeaveBehind. One frozen token should not trap the whole basket. <a href="/how-it-works">How it works</a></footer>
     </main>
   );
 }
