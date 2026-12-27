@@ -3,7 +3,8 @@ import { createPublicClient, http, parseAbi, type Address } from "viem";
 export const dynamic = "force-dynamic";
 // Factory address published by Montra at api.montramarkets.xyz/api/config
 const FACTORY = "0x8263e6da770ee872c48a57e934fc633f519205ab" as Address;
-const client = createPublicClient({ transport: http("https://rpc.elysium.kinetiq.xyz", { timeout: 8000, retryCount: 0 }) });
+const MULTICALL = "0xcA11bde05977b3631167028862bE2a173976CA11" as Address;
+const client = createPublicClient({ transport: http("https://rpc.elysium.kinetiq.xyz", { timeout: 10000, retryCount: 2 }) });
 const facAbi = parseAbi(["function isComposite(address) view returns (bool)"]);
 const compAbi = parseAbi(["function assets() view returns (address[])"]);
 
@@ -18,17 +19,33 @@ export async function GET() {
     if (!catRes.ok) throw new Error("Montra API " + catRes.status);
     const json = await catRes.json();
     const list = json.composites || [];
-    const facs: any[] = [];
-    const recipes: any[] = [];
-    if (chainId === 99901) {
-      for (let i = 0; i < list.length; i += 10) {
-        const chunk = list.slice(i, i + 10);
-        const [r, a] = await Promise.all([
-          Promise.allSettled(chunk.map((c: any) => client.readContract({ address: FACTORY, abi: facAbi, functionName: "isComposite", args: [c.address] }))),
-          Promise.allSettled(chunk.map((c: any) => client.readContract({ address: c.address, abi: compAbi, functionName: "assets" }))),
-        ]);
-        facs.push(...r.map((x) => (x.status === "fulfilled" ? x.value : null)));
-        recipes.push(...a.map((x) => (x.status === "fulfilled" ? x.value : null)));
+    let facs: any[] = list.map(() => null);
+    let recipes: any[] = list.map(() => null);
+    if (chainId === 99901 && list.length) {
+      // One multicall per question instead of 120 separate RPC calls.
+      // The old per-basket calls were rate-limited from the server, most
+      // checks came back empty, and legs fell back to API weight order,
+      // which does not match the contract recipe order the mask uses.
+      const [facRes, assetRes] = await Promise.all([
+        client.multicall({
+          multicallAddress: MULTICALL,
+          contracts: list.map((c: any) => ({ address: FACTORY, abi: facAbi, functionName: "isComposite", args: [c.address] })),
+        }).catch(() => null),
+        client.multicall({
+          multicallAddress: MULTICALL,
+          contracts: list.map((c: any) => ({ address: c.address, abi: compAbi, functionName: "assets" })),
+        }).catch(() => null),
+      ]);
+      if (facRes) facs = facRes.map((r: any) => (r.status === "success" ? r.result : null));
+      if (assetRes) recipes = assetRes.map((r: any) => (r.status === "success" ? r.result : null));
+      // Retry any individual misses once, sequentially, before giving up.
+      for (let i = 0; i < list.length; i++) {
+        if (facs[i] === null) {
+          facs[i] = await client.readContract({ address: FACTORY, abi: facAbi, functionName: "isComposite", args: [list[i].address] }).catch(() => null);
+        }
+        if (!recipes[i]) {
+          recipes[i] = await client.readContract({ address: list[i].address, abi: compAbi, functionName: "assets" }).catch(() => null);
+        }
       }
     }
     const composites = list.map((c: any, i: number) => ({
@@ -45,6 +62,7 @@ export async function GET() {
         const ordered = recipe.map((a: string) => byAddr.get(a.toLowerCase()));
         return ordered.every(Boolean) ? ordered : legs;
       })(),
+      recipeOrder: !!recipes[i],
       holders: c.holders, heldUsd: c.heldUsd, valueUsd: c.value?.usd ?? null,
       pool: !!c.pool, imageUrl: c.imageUrl || null, factoryVerified: facs[i] ?? null,
     }));
