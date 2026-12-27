@@ -2,6 +2,8 @@
 
 **One frozen token should not trap the whole basket.**
 
+Live: https://leavebehind.vercel.app
+
 A Montra Composite can hold tokenized stocks, and an issuer can freeze one. A normal redeem would fail on that leg, and the recipe is fixed for life, so nobody can swap the bad token out. Montra built an escape hatch into every Composite: redeem around the stuck token and leave it behind. LeaveBehind shows exactly what you keep, what you give up for good, and prepares the call.
 
 ![LeaveBehind](assets/screenshot-desktop.png)

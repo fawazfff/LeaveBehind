@@ -1,6 +1,6 @@
 # LeaveBehind submission pack
 
-Do not submit until Fawaz gives the go-ahead. Live URL and GitHub URL get filled in after deploy.
+Do not submit until Fawaz gives the go-ahead. Live and GitHub URLs filled in after deploy.
 
 ## Name
 LeaveBehind
@@ -20,7 +20,7 @@ The full redeem call is simulated against the live contract on Elysium where a h
 One detail that matters: the API lists legs by weight, but the leave-behind mask follows the contract's recipe order. LeaveBehind reorders every basket into onchain recipe order, so the token you mark is the token you actually leave.
 
 ## Links
-- Live app: TO FILL AFTER DEPLOY
+- Live app: https://leavebehind.vercel.app
 - GitHub: https://github.com/fawazfff/LeaveBehind
 
 ## Why it is different from my other entry
@@ -33,4 +33,4 @@ A @MontraXYZ Composite recipe is fixed for life. If an issuer freezes one leg, a
 
 I built LeaveBehind: mark the stuck token, see exactly what you keep and what you give up, then redeem around it.
 
-LIVE URL HERE
+https://leavebehind.vercel.app
