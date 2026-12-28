@@ -10,20 +10,20 @@ export default function HowItWorks() {
       <header className="top"><nav className="pillnav">
         <Link className="brand" href="/"><img className="logoimg" src="/logo.svg" alt="LeaveBehind logo" width={36} height={36} />LeaveBehind</Link>
         <span className="navlinks"><Link href="/">Plan an exit</Link><Link href="/how-it-works">How it works</Link></span>
-        <Link className="cta" href="/">Plan an exit ›</Link>
+        <Link className="cta" href="/">Plan an exit</Link>
       </nav></header>
 
       <section className="howhero">
-        <p className="badge"><b>Plain words</b><i /> No wallet needed to plan</p>
+        <p className="liveline">No wallet needed to plan an exit.</p>
         <h1>How the exit works</h1>
         <p className="lede">A Montra Composite recipe is fixed for life. Nobody can swap a bad token out, not even Montra. That is fine until an issuer freezes one leg inside your basket.</p>
       </section>
 
       <section className="steps">
-        <article><span>1</span><h2>The frozen leg</h2><p>Composites can hold tokenized stocks. The issuer behind that stock token can freeze it, and Montra&rsquo;s own docs warn that a frozen token makes a full redemption fail. Your whole basket looks trapped because of one leg.</p></article>
-        <article><span>2</span><h2>Mark it stuck</h2><p>Pick your basket and tap the frozen token. It slides aside. Everything else stays in your exit. You can mark more than one leg, but leaving every leg behind is refused by the contract itself.</p></article>
-        <article><span>3</span><h2>See the trade</h2><p>LeaveBehind prices what you keep and what you give up, in percent, dollars and exact token amounts from the contract&rsquo;s own previewRedeem. The full redeem call is also simulated against the live contract where a holder balance allows it.</p></article>
-        <article><span>4</span><h2>Redeem around it</h2><p>Copy a shareable exit link, or connect a wallet on Elysium, copy the prepared transaction with your wallet as recipient, and sign it yourself. The contract makes no call to the frozen token, so it cannot block you.</p></article>
+        <article><h2>A frozen leg blocks the whole redeem</h2><p>Composites can hold tokenized stocks. The issuer behind that stock token can freeze it, and Montra&rsquo;s own docs warn that a frozen token makes a full redemption fail. Your whole basket looks trapped because of one leg.</p></article>
+        <article><h2>Mark the stuck token</h2><p>Pick your basket and tap the frozen token. It slides aside. Everything else stays in your exit. You can mark more than one leg, but leaving every leg behind is refused by the contract itself.</p></article>
+        <article><h2>Check what the exit costs</h2><p>LeaveBehind prices what you keep and what you give up, in percent, dollars and exact token amounts from the contract&rsquo;s own previewRedeem. The full redeem call is also simulated against the live contract where a holder balance allows it.</p></article>
+        <article><h2>Redeem around the frozen token</h2><p>Copy a shareable exit link, or connect a wallet on Elysium, copy the prepared transaction with your wallet as recipient, and sign it yourself. The contract makes no call to the frozen token, so it cannot block you.</p></article>
       </section>
 
       <section className="how">
@@ -35,7 +35,7 @@ export default function HowItWorks() {
           <li><b>Planning sends nothing.</b> The plan and the link need no wallet and no money. The prepared transaction is only built once a wallet is connected, so it always encodes your own wallet as the recipient. Nothing moves until you connect a wallet, tap twice to confirm, and sign it yourself. Disconnect is always visible, and this page never reconnects on its own.</li>
         </ol>
         <p className="fine">Catalogue from Montra&rsquo;s public API, every basket verified against the Composite factory on Elysium, chain 99901, amounts from each contract&rsquo;s previewRedeem. Built for the Montra Composites competition. Not financial advice. Check the address before you sign.</p>
-        <Link className="howbtn" href="/">Try it on Megacap, NVIDIA leg frozen ›</Link>
+        <Link className="howbtn" href="/">Try it on Megacap, NVIDIA leg frozen</Link>
       </section>
       <footer><img className="logoimg small" src="/logo.svg" alt="LeaveBehind logo" width={26} height={26} /> LeaveBehind. One frozen token should not trap the whole basket. <Link href="/">Back to the planner</Link></footer>
     </main>

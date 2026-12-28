@@ -289,11 +289,11 @@ export default function Home() {
       <header className="top"><nav className="pillnav">
         <Link className="brand" href="/"><img className="logoimg" src="/logo.svg" alt="LeaveBehind logo" width={36} height={36} />LeaveBehind</Link>
         <span className="navlinks"><a href="#board">Plan an exit</a><a href="#examples">Examples</a><Link href="/how-it-works">How it works</Link></span>
-        <a className="cta" href="#board">Plan an exit ›</a>
+        <a className="cta" href="#board">Plan an exit</a>
       </nav></header>
 
       <section className="hero">
-        <p className="badge"><i /> Live on Montra Composites, Elysium</p>
+        <p className="liveline">Live catalogue from Montra Composites on Elysium, chain 99901.</p>
         <h1>One frozen token <img className="headtile" src="/logo.svg" alt="" width={64} height={64} /> should not trap <span>the whole basket.</span></h1>
         <p className="lede">
           A Composite can hold tokenized stocks, and an issuer can freeze one. A normal redeem would fail on that leg.
@@ -314,7 +314,7 @@ export default function Home() {
             {!loading && shown.map((c) => (
               <button key={c.address} onClick={() => chooseAndGo(c)}>
                 <CompIcon c={c} size={38} />
-                <span><b>{c.name}</b><br /><span>{c.symbol} · {c.legs.length} tokens · {money(c.heldUsd)} held{c.byMontra ? " · made by Montra" : ""}</span></span>
+                <span><b>{c.name}</b><br /><span>{c.symbol}, {c.legs.length} tokens, {money(c.heldUsd)} held{c.byMontra ? ", made by Montra" : ""}</span></span>
               </button>
             ))}
           </div>
@@ -324,7 +324,7 @@ export default function Home() {
         </div>
         {totals && !loading && (
           <p className="stats">
-            {totals.composites} Composites live · {freezeStats.n} hold a tokenized-stock leg an issuer could freeze · {money(freezeStats.held)} held in those baskets. No wallet needed to plan.
+            {totals.composites} Composites are live, and {freezeStats.n} of them hold a tokenized-stock leg an issuer could freeze. Those baskets hold {money(freezeStats.held)}. No wallet needed to plan.
           </p>
         )}
         {loading && <p className="stats">Loading the live catalogue from Montra and checking it on Elysium...</p>}
@@ -342,7 +342,7 @@ export default function Home() {
             <div className="floatcard fc-right" aria-hidden="true">
               <span className="fcicon blue">{I.snow}</span>
               <b>{plan.left.length ? `Give up ${plan.left.map((r: any) => r.symbol).join(", ")}` : "Nothing left behind"}</b>
-              <small>{freezeStats.n} live baskets hold a leg an issuer could freeze{simReady && sim?.simulated ? " · simulation passed" : ""}</small>
+              <small>{freezeStats.n} live baskets hold a leg an issuer could freeze{simReady && sim?.simulated ? ", and the simulation passed" : ""}</small>
             </div>
           <section className="board" id="board">
             <div className="basket">
@@ -350,9 +350,9 @@ export default function Home() {
                 <div>
                   <h2><CompIcon c={pick} size={44} />{pick.name} <span>{pick.symbol}</span></h2>
                   <p className="sub">
-                    {money(pick.valueUsd)} per share · {money(pick.heldUsd)} held · {pick.holders ?? "?"} holders
-                    {pick.byMontra ? " · made by Montra" : ""} · {pick.factoryVerified === true ? "verified on the Composite factory" : pick.factoryVerified === false ? "not on the Composite factory" : "factory check unavailable"}
-                    {" · "}{short(pick.address)}
+                    {money(pick.valueUsd)} per share, {money(pick.heldUsd)} held, {pick.holders ?? "?"} holders
+                    {pick.byMontra ? ", made by Montra" : ""}. {pick.factoryVerified === true ? "Verified on the Composite factory" : pick.factoryVerified === false ? "Not on the Composite factory" : "Factory check unavailable"}
+                    {" ("}{short(pick.address)}{")"}
                   </p>
                 </div>
                 <label className="shares">Shares
@@ -396,7 +396,7 @@ export default function Home() {
             </div>
 
             <aside className="verdictcard">
-              <h3>Your exit</h3>
+              <h3>What you keep and what you give up</h3>
               {plan.keptPct != null && plan.leftPct != null ? (
                 <div className="keepbar" role="img" aria-label={`You keep ${pct(plan.keptPct)}`}>
                   <i className="kept" style={{ width: plan.keptPct + "%" }} />
@@ -430,7 +430,7 @@ export default function Home() {
               {copyErr && <p className="fine" role="alert" style={{ wordBreak: "break-all" }}>{copyErr}</p>}
               {!wallet && <p className="txline">Connect a wallet to copy the prepared transaction. It encodes your wallet as the recipient, so the tokens can never be sent to somebody else by mistake.</p>}
               {simReady && sim && validity.ok && (
-                <p className="txline">To {short(pick.address)} · recipient {wallet ? short(wallet) : "your wallet once connected"} · leaveMask {sim.leaveMask} · minimums set 1% under the contract preview, zero on left-behind legs.</p>
+                <p className="txline">To {short(pick.address)}, recipient {wallet ? short(wallet) : "your wallet once connected"}, leaveMask {sim.leaveMask}. Minimums are set 1% under the contract preview, and zero on left-behind legs.</p>
               )}
 
               <div className="walletbox">
@@ -456,15 +456,15 @@ export default function Home() {
 
         {!loading && !err && exposed.length > 0 && (
           <section className="examples" id="examples">
-            <p className="seclabel"><i /> Exposed baskets</p>
-            <h2 className="sechead">Baskets one freeze<br />could trap</h2>
+            
+            <h2 className="sechead">These baskets could be trapped by one freeze</h2>
             <p className="exampleslabel">Examples. {exposed.length} live baskets hold a leg an issuer could freeze, {money(freezeStats.held)} held in them. Tap any one to plan its exit.</p>
             <div className="wallets">
               {exposed.slice(0, 8).map((c) => (
                 <button className="wallet" key={c.address} onClick={() => chooseAndGo(c)}>
-                  <span className="wtop"><CompIcon c={c} size={40} /><i className="wdot2">↗</i></span>
+                  <span className="wtop"><CompIcon c={c} size={40} /></span>
                   <b>{c.name}</b>
-                  <small>{c.legs.filter((l) => freezeProne(l.symbol)).map((l) => l.symbol).join(", ")} could freeze · {money(c.heldUsd)} held</small>
+                  <small>{c.legs.filter((l) => freezeProne(l.symbol)).map((l) => l.symbol).join(", ")} could freeze, {money(c.heldUsd)} held</small>
                 </button>
               ))}
             </div>
@@ -472,9 +472,9 @@ export default function Home() {
         )}
 
           <section className="how">
-            <h2>Why this exists</h2>
+            <h2>Why LeaveBehind exists</h2>
             <p className="howlede">The recipe is fixed for life, issuers can freeze their token, and the escape hatch is already in the contract. The cost is permanent, so LeaveBehind prices it before you sign.</p>
-            <Link className="howbtn" href="/how-it-works">Read how it works ›</Link>
+            <Link className="howbtn" href="/how-it-works">Read how it works</Link>
           </section>
         </>
       )}
